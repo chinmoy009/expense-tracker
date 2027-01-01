@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { SheetsService } from './sheets.service';
 import { GoogleApiService } from './google-api.service';
-import { todayLocalISODate } from '../utils/date.util';
+import { normalizeDate, todayLocalISODate } from '../utils/date.util';
 import { NotifyService } from '../shared/notify/notify.service';
 
 export interface Expense {
@@ -36,13 +36,18 @@ export class ExpenseService {
   async loadExpenses() {
     if (this.isGoogleAuthenticated) {
       const expenses = await this.sheetsService.getExpenses();
-      this.expensesSubject.next(expenses);
+      this.expensesSubject.next(this.withNormalizedDates(expenses));
     } else {
       const saved = localStorage.getItem('lumina_expenses');
       if (saved) {
-        this.expensesSubject.next(JSON.parse(saved));
+        this.expensesSubject.next(this.withNormalizedDates(JSON.parse(saved)));
       }
     }
+  }
+
+  // Older or imported rows can hold dates like 1/10/2026; filters need YYYY-MM-DD
+  private withNormalizedDates(expenses: Expense[]): Expense[] {
+    return expenses.map(e => ({ ...e, date: normalizeDate(e.date) }));
   }
 
   async addExpense(expenseData: Omit<Expense, 'id'>) {
