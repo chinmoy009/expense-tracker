@@ -80,7 +80,14 @@ import { Subscription } from 'rxjs';
     </form>
   `,
   styles: [`
-    .content { display: flex; flex-direction: column; gap: 4px; }
+    /* The dialog body is the single scroll area, sized to the viewport (dvh follows mobile browser bars) */
+    :host { display: block; min-width: 0; }
+    .content {
+      display: flex; flex-direction: column; gap: 4px;
+      max-height: calc(92vh - 132px);
+      max-height: calc(92dvh - 132px);
+      overflow-x: hidden;
+    }
     .full { width: 100%; }
     .error-text { color: var(--accent-danger); font-size: 0.85rem; margin: -8px 0 8px; }
     .field-label { font-size: 0.875rem; color: var(--text-secondary); margin: 8px 0; }
@@ -88,14 +95,25 @@ import { Subscription } from 'rxjs';
     .crumb { background: none; border: none; color: var(--accent-secondary); cursor: pointer; padding: 2px 4px; border-radius: 6px; font: inherit; }
     .crumb:hover { background: var(--surface-2); }
     .sep { color: var(--text-muted); }
-    .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; max-height: 220px; overflow-y: auto; margin-bottom: 12px; padding: 2px; }
+    /* No inner scroll box: all subcategories flow into the dialog body, which scrolls. Columns adapt to the width. */
+    .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(120px, 100%), 1fr)); gap: 8px; margin-bottom: 12px; padding: 2px; }
     .cat-btn {
-      display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 12px; cursor: pointer;
+      display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 12px; cursor: pointer; min-width: 0; min-height: 44px;
       background: var(--surface-2); border: 1px solid transparent; color: var(--text-secondary); font: inherit; text-align: left;
     }
+    .cat-btn mat-icon { flex: none; }
     .cat-btn:hover { color: var(--text-primary); }
     .cat-btn.active { border-color: var(--accent-secondary); color: var(--accent-secondary); background: color-mix(in srgb, var(--accent-secondary) 12%, transparent); }
-    .cat-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* Long names wrap (up to 2 lines) instead of being cut off */
+    .cat-btn span { min-width: 0; overflow: hidden; overflow-wrap: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-clamp: 2; }
+    @media (max-width: 420px) {
+      .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cat-btn { gap: 6px; padding: 8px; font-size: 0.9rem; }
+      .cat-btn mat-icon { width: 18px; height: 18px; font-size: 18px; }
+    }
+    @media (max-height: 500px) {
+      .content { max-height: calc(100dvh - 120px); }
+    }
   `]
 })
 export class AddExpenseModalComponent implements OnInit, OnDestroy {
